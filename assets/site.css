@@ -604,6 +604,7 @@ legend{font-weight:700;font-size:15.5px;margin-bottom:10px;padding:0}
 .phero .facts a{color:inherit}
 @media (max-width:599px){.phero:has(.h-rating){padding-top:22px}.phero:has(.h-rating) .crumb{display:none}.phero:has(.h-rating) h1{font-size:33px}.phero:has(.h-rating) .hero-price{margin-top:12px}.phero:has(.h-rating) .btns{margin-top:16px}}
 .artisan{margin:28px 0 20px;display:grid;gap:8px;max-width:680px}
+.artisan-photo{margin:8px 0 0}.artisan-photo img{width:100%;height:auto;display:block;border-radius:var(--r-sm)}.artisan-photo figcaption{margin-top:8px;font-size:14px;color:var(--muted)}
 .gallery.g3{grid-template-columns:repeat(3,1fr)}
 .gallery.g3 figure:first-child{grid-column:auto;grid-row:auto;aspect-ratio:1}
 
