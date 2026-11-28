@@ -261,6 +261,14 @@ textarea{resize:vertical}
 .ad-devis .ad-neuf{display:grid;gap:10px;background:var(--bg);border-radius:var(--r-sm);padding:12px}
 .ad-devis .ad-sys{display:grid;grid-template-columns:1fr 1.3fr auto;gap:8px;align-items:end}
 .ad-devis .ad-sys button{min-height:46px;border:1px solid var(--line);background:var(--field);border-radius:var(--r-sm);padding:0 12px;cursor:pointer;color:var(--warm);font-weight:700}
+.ad-devis .ad-lg{display:grid;grid-template-columns:1fr 92px auto;gap:8px;align-items:end;background:var(--bg);border-radius:var(--r-sm);padding:10px}
+.ad-devis .ad-lg-t{grid-column:1/-1}
+.ad-devis .ad-lg button{min-height:46px;border:1px solid var(--line);background:var(--field);border-radius:var(--r-sm);padding:0 12px;cursor:pointer;color:var(--warm);font-weight:700}
+.ad-devis .ad-stepper{display:flex;align-items:center;gap:10px;font-size:14.5px;font-weight:600}
+.ad-devis .ad-stepper span{flex:1}
+.ad-devis .ad-stepper b{min-width:28px;text-align:center;font-size:18px;font-variant-numeric:tabular-nums}
+.ad-devis .ad-stepper button{width:46px;height:46px;border:1px solid var(--line);background:var(--field);border-radius:var(--r-sm);font-size:20px;font-weight:700;cursor:pointer}
+.ad-devis .ad-stepper button:disabled{opacity:.4;cursor:default}
 .ad-devis .ad-ligne2{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end}
 .ad-devis .ad-check{display:flex;align-items:center;gap:10px;font-weight:600;color:var(--fg);font-size:14.5px}
 .ad-devis .ad-check input{width:22px;height:22px;flex:none;accent-color:var(--cold)}

@@ -37,6 +37,9 @@
   let DV = null, choix = 0;
   // Taux d'acompte du devis affiché (30 % pour les devis d'avant le 22/11/2026, 40 % ensuite) : il vient du serveur.
   const pctAc = () => Math.round((DV && DV.acompte ? DV.acompte : 0.3) * 100);
+  // Devis hors installation (entretien, contrat, dépannage, autre) : textes « intervention » au lieu de « pose ».
+  const service = () => !!(DV && DV.type && DV.type !== "installation");
+  const parClim = () => DV && (DV.type === "entretien" || DV.type === "contrat");
 
   async function init() {
     if (!DEMO && (!/^D-(\d{4}|TEST)-\d{3,4}$/.test(D) || !/^[a-f0-9]{32}$/.test(K))) return invalide();
@@ -132,7 +135,7 @@
     const n = i + 1, plusieurs = DV.options.length > 1;
     const lignes = el("table", { class: "sg-lignes" }, el("tbody", {}, o.lignes.map(l =>
       el("tr", {}, el("td", {}, l.titre, l.detail ? el("small", { text: l.detail }) : null), el("td", { text: euro(l.prix) })))));
-    const titre = (plusieurs ? "Option " + n + " · " : "") + o.marque + " " + o.gamme;
+    const titre = (plusieurs ? "Option " + n + " · " : "") + (service() ? DV.objet || o.gamme || "Votre devis" : o.marque + " " + o.gamme);
     const card = el("section", { class: "sg-card sg-opt" + (plusieurs ? " choix" : "") + (choix === n && plusieurs ? " choisie" : "") },
       el("div", { class: "sg-opt-head" },
         plusieurs
@@ -140,7 +143,7 @@
           : el("h2", { text: titre }),
         el("div", { class: "sg-total", text: euro(o.total) })),
       lignes,
-      el("p", { class: "sg-acompte", text: "Total TTC, fourni, posé et mis en service." + (DV.acompte ? " Acompte de " + pctAc() + " % à la signature : " + euro(o.total * DV.acompte) + " · solde le jour de la mise en service : " + euro(o.total * (1 - DV.acompte)) + "." : "") }));
+      el("p", { class: "sg-acompte", text: (service() ? "Total TTC." : "Total TTC, fourni, posé et mis en service.") + (DV.acompte ? " Acompte de " + pctAc() + " % à la signature : " + euro(o.total * DV.acompte) + " · solde le jour " + (service() ? "de l'intervention" : "de la mise en service") + " : " + euro(o.total * (1 - DV.acompte)) + "." : "") }));
     if (plusieurs) card.addEventListener("click", e => { if (e.target.tagName !== "INPUT" && choix !== n) { choix = n; rendre(true); } });
     return card;
   }
@@ -178,11 +181,16 @@
       DV.options.map(carteOption),
       el("section", { class: "sg-card sg-info" },
         // Même texte que comprisDevis() dans le script (Code.gs) : changer les deux.
-        el("p", {}, el("b", { text: "Compris dans le prix : " }), DV.remplacement
+        service() && !parClim() ? null : el("p", {}, el("b", { text: "Compris dans le prix : " }), service()
+          ? "nettoyage et désinfection des filtres et de la batterie, nettoyage de la turbine et du bac à condensats, contrôle de l'évacuation des condensats, nettoyage du groupe extérieur, vérification des raccordements électriques."
+          : DV.remplacement
           ? "matériel neuf (fluide R32), fixation des nouvelles unités, raccordement aux liaisons frigorifiques, au câblage et à l'évacuation des condensats déjà en place, raccordement électrique de la climatisation, tirage au vide, contrôle d'étanchéité, mise en service et essais, explication de l'utilisation."
           : "matériel neuf (fluide R32), supports et fixations, liaisons frigorifiques jusqu'à 5 m par unité, goulottes, câbles de liaison, évacuation des condensats, raccordement électrique de la climatisation, tirage au vide, contrôle d'étanchéité, mise en service et essais, explication de l'utilisation."),
         DV.remarques ? el("p", { text: DV.remarques }) : null,
-        el("p", { text: "TVA non applicable, art. 293 B du CGI. " + (DV.acompte ? "Règlement : acompte de " + pctAc() + " % à la signature, solde le jour de la mise en service (virement, chèque, espèces ou carte). Pose sous 2 à 3 semaines après réception de l'acompte." : "Règlement par virement, chèque, espèces ou carte. Pose sous 2 à 3 semaines après la signature.") + " Pose garantie 2 ans, matériel garanti par le fabricant." + (DV.copro ? " Sous réserve de l'accord de la copropriété pour les groupes extérieurs." : "") }),
+        el("p", { text: "TVA non applicable, art. 293 B du CGI. " + (service()
+          ? (DV.acompte ? "Règlement : acompte de " + pctAc() + " % à la signature, solde le jour de l'intervention (virement, chèque, espèces ou carte)." : "Règlement par virement, chèque, espèces ou carte.")
+            + (DV.type === "contrat" ? " Contrat d'un an reconduit chaque année, résiliable par simple e-mail avant l'échéance." : "")
+          : (DV.acompte ? "Règlement : acompte de " + pctAc() + " % à la signature, solde le jour de la mise en service (virement, chèque, espèces ou carte). Pose sous 2 à 3 semaines après réception de l'acompte." : "Règlement par virement, chèque, espèces ou carte. Pose sous 2 à 3 semaines après la signature.") + " Pose garantie 2 ans, matériel garanti par le fabricant.") + (DV.copro ? " Sous réserve de l'accord de la copropriété pour les groupes extérieurs." : "") }),
         el("details", { class: "sg-det" }, el("summary", { text: "Droit de rétractation (14 jours)" }),
           el("p", { text: "Vous disposez de 14 jours à compter de la signature pour vous rétracter, sans avoir à donner de motif. Le plus simple : envoyez un e-mail à " + DV.entreprise.mail + " (une phrase claire suffit, par exemple « Je me rétracte du devis n° " + DV.numero + " »). Vous pouvez aussi écrire à " + DV.entreprise.forme + " " + DV.entreprise.nom + ", " + DV.entreprise.adresse + ". Nous vous remboursons tous les paiements reçus au plus tard 14 jours après en avoir été informés. Si vous demandez que les travaux commencent avant la fin de ce délai, vous paierez un montant proportionnel au travail déjà réalisé si vous vous rétractez ensuite. Le formulaire type de rétractation est à la fin du devis PDF joint au mail." }))),
       barreSigner(),
@@ -196,8 +204,8 @@
         el("label", { class: "sg-check" }, el("input", { type: "checkbox", checked: accord, onchange: e => { accord = e.target.checked; } }),
           el("span", {}, "J'ai lu le devis et je l'accepte (bon pour accord)" + (plusieurs ? ", pour l'option choisie ci-dessus." : "."))),
         el("label", { class: "sg-check" }, el("input", { type: "checkbox", checked: avant, onchange: e => { avant = e.target.checked; } }),
-          el("span", {}, "Je souhaite que les travaux puissent commencer avant la fin du délai de rétractation de 14 jours.",
-            el("small", { text: "Facultatif. Sans cette case, la pose aura lieu après ce délai." }))),
+          el("span", {}, service() ? "Je souhaite que l'intervention puisse avoir lieu avant la fin du délai de rétractation de 14 jours." : "Je souhaite que les travaux puissent commencer avant la fin du délai de rétractation de 14 jours.",
+            el("small", { text: "Facultatif. Sans cette case, " + (service() ? "l'intervention" : "la pose") + " aura lieu après ce délai." }))),
         btn, err));
     pad = signaturePad(canvas, padBox, ancienne);
     btn.addEventListener("click", () => signer(btn, err));
@@ -225,7 +233,9 @@
       el("div", { class: "sg-ok" },
         el("h1", { text: "Merci, votre devis est signé !" }),
         el("p", { text: "Devis n° " + r.numero + " signé le " + r.le + " · " + euro(r.total) + " TTC." }),
-        el("p", { text: "Andy vous écrit très vite par mail avec la copie signée et ses prochaines dates de pose." + (r.travauxAvant ? "" : " Comme vous n'avez pas demandé de travaux avant, la pose aura lieu après le délai de rétractation de 14 jours.") })),
+        el("p", { text: service()
+          ? "Andy vous écrit très vite par mail avec la copie signée et la date d'intervention." + (r.travauxAvant ? "" : " Comme vous n'avez pas demandé d'intervention avant, elle aura lieu après le délai de rétractation de 14 jours.")
+          : "Andy vous écrit très vite par mail avec la copie signée et ses prochaines dates de pose." + (r.travauxAvant ? "" : " Comme vous n'avez pas demandé de travaux avant, la pose aura lieu après le délai de rétractation de 14 jours.") })),
       r.iban ? ibanBloc(r.acompte, r.numero) : r.acompte ? el("p", { class: "sg-info", text: "Acompte de " + pctAc() + " % : " + euro(r.acompte) + ". Andy vous indique comment le régler." }) : null,
       el("p", { class: "sg-info", text: "Une question ? Appelez Andy au " + TEL + "." }));
   }
@@ -302,10 +312,19 @@
     if (sans) Object.assign(base, { acompte: 0, sansAcompte: true, remplacement: true, remarques: "", options: [{ marque: "Daikin", gamme: "Sensira", total: 1284, lignes: [
       { titre: "Mono-split Daikin Sensira", detail: "1 unité intérieure murale 2,5 kW + 1 groupe extérieur assorti", prix: 1195 },
       { titre: "Dépose de l'ancienne climatisation", detail: "Récupération du fluide frigorigène, démontage de l'unité intérieure et du groupe extérieur, évacuation de l'ancien matériel en filière de recyclage", prix: 89 }] }] });
+    // ?demo=entretien (ou ?demo=contrat) : devis libre d'entretien pour 2 clims, sans acompte.
+    const svc = q.get("demo") === "entretien" || q.get("demo") === "contrat";
+    if (svc) {
+      const contrat = q.get("demo") === "contrat";
+      Object.assign(base, { type: contrat ? "contrat" : "entretien", objet: contrat ? "Contrat d'entretien annuel" : "Entretien de climatisation", acompte: 0, sansAcompte: true, remarques: "", options: [{ marque: "", gamme: "", total: contrat ? 268 : 278, lignes: [
+        { titre: contrat ? "Contrat annuel, 1re clim" : "Nettoyage complet, 1re clim", detail: "", prix: contrat ? 149 : 159 },
+        { titre: "Clim supplémentaire", detail: "", prix: 119 },
+        { titre: "Déplacement", detail: "", prix: 0 }] }] });
+    }
     return new Promise(res => setTimeout(() => {
       if (action === "devisPublic") return res(base);
       const o = base.options[(data.option || 1) - 1];
-      res({ ok: true, numero: base.numero, le: "07/11/2026 à 23:10", total: o.total, acompte: sans ? 0 : Math.round(o.total * 40) / 100, iban: sans ? "" : "FR76 0000 0000 0000 0000 0000 000", travauxAvant: !!data.travauxAvant });
+      res({ ok: true, numero: base.numero, le: "07/11/2026 à 23:10", total: o.total, acompte: sans || svc ? 0 :Math.round(o.total * 40) / 100, iban: sans || svc ? "" : "FR76 0000 0000 0000 0000 0000 000", travauxAvant: !!data.travauxAvant });
     }, 300));
   }
 

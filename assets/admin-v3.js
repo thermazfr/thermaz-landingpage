@@ -1136,10 +1136,45 @@ function npTexteNote(n) {
   }
   // Demande notée « Remplacement » dans le CRM : la case est cochée d'office, Andy peut la décocher.
   const estRemplacement = r => !!r && /remplacement/i.test(r.prestation || "");
+  /* Type de prestation du devis : installation (catalogue du site) ou devis libre en lignes (entretien, contrat, dépannage, autre). */
+  const PRESTAS = [["installation", "Installation"], ["entretien", "Entretien"], ["contrat", "Contrat d'entretien"], ["depannage", "Dépannage"], ["autre", "Autre"]];
+  const OBJETS = { entretien: "Entretien de climatisation", contrat: "Contrat d'entretien annuel", depannage: "Dépannage de climatisation", autre: "" };
+  const PRESETS = {
+    entretien: [["Nettoyage complet, 1re clim", 159], ["Clim supplémentaire", 119], ["Déplacement", 0]],
+    contrat: [["Contrat annuel, 1re clim", 149], ["Clim supplémentaire", 119], ["Déplacement", 0]],
+    depannage: [["Diagnostic (déduit si réparation)", 89], ["Main-d'œuvre (heure)", 90], ["Pièce", 0], ["Déplacement", 0]],
+    autre: []
+  };
+  const PRESTA_FICHE = { entretien: "Entretien", contrat: "Contrat entretien", depannage: "Dépannage", autre: "Autre" };
+  const PRIX_CLIM_SUP = 119;
+  const parClim = t => t === "entretien" || t === "contrat";
+  const typeDeFiche = r => { const p = (r && r.prestation) || ""; return /entretien/i.test(p) ? "entretien" : /d[ée]pannage|panne/i.test(p) ? "depannage" : "installation"; };
+  function choisirType(t) {
+    dv.type = t; dv.acompte = t === "installation";
+    if (t === "installation") return;
+    const p = PRESETS[t];
+    dv.objet = OBJETS[t]; dv.nClims = 1;
+    dv.lignes = parClim(t) ? [{ titre: p[0][0], detail: "", prix: p[0][1], auto: "base" }]
+      : p.length ? [{ titre: p[0][0], detail: "", prix: p[0][1] }] : [{ titre: "", detail: "", prix: 0 }];
+  }
+  // « Nombre de clims » (entretien, contrat) : la ligne de base + une ligne « Clim supplémentaire » à (n - 1) × 119 €.
+  function regleClims(n) {
+    dv.nClims = Math.max(1, Math.min(30, n));
+    const p = PRESETS[dv.type];
+    if (!dv.lignes.some(l => l.auto === "base")) dv.lignes.unshift({ titre: p[0][0], detail: "", prix: p[0][1], auto: "base" });
+    const i = dv.lignes.findIndex(l => l.auto === "sup"), sup = dv.nClims - 1;
+    if (!sup) { if (i >= 0) dv.lignes.splice(i, 1); return; }
+    const l = { titre: sup > 1 ? "Clims supplémentaires (× " + sup + ")" : "Clim supplémentaire", detail: "", prix: sup * PRIX_CLIM_SUP, auto: "sup" };
+    if (i >= 0) Object.assign(dv.lignes[i], l);
+    else dv.lignes.splice(dv.lignes.findIndex(x => x.auto === "base") + 1, 0, l);
+  }
+  const lignesValides = () => (dv.lignes || []).filter(l => l.titre.trim()).map(l => ({ titre: l.titre.trim(), detail: l.detail.trim(), prix: l.prix }));
+  const totalLignes = () => lignesValides().reduce((t, l) => t + l.prix, 0);
   async function ouvrirDevis(r, surPlace) {
     await chargerCatalogue();
     if (!CAT.length) return toast("Catalogue du site introuvable.");
-    Object.assign(dv, { surPlace: !!surPlace, neuf: !r && !!surPlace, nNom: "", nTel: "", nCommune: "", row: r ? r.row : null, civilite: "", marque: "Daikin", gamme: "", gamme2: "aucune", systemes: [], liaisons: 0, pompe: 0, depose: 0, hauteur: 0, autreL: "", autreM: 0, copro: false, monPrix: 0, acompte: true, deuxFois: false, remplacement: estRemplacement(r), remarques: "", email: "", fait: null });
+    Object.assign(dv, { surPlace: !!surPlace, neuf: !r && !!surPlace, nNom: "", nTel: "", nCommune: "", row: r ? r.row : null, civilite: "", marque: "Daikin", gamme: "", gamme2: "aucune", systemes: [], liaisons: 0, pompe: 0, depose: 0, hauteur: 0, autreL: "", autreM: 0, copro: false, monPrix: 0, acompte: true, deuxFois: false, remplacement: estRemplacement(r), remarques: "", email: "", fait: null, type: "installation", typeManuel: false, objet: "", lignes: [], nClims: 1 });
+    choisirType(typeDeFiche(r));
     dv.systemes = [{ u: 1, kw: kwDefaut(1) }];
     $("#dv-titre").textContent = dv.surPlace ? "Devis sur place" : "Préparer le devis";
     rendreDevis();
@@ -1162,11 +1197,58 @@ function npTexteNote(n) {
         texte("Nom", "nNom", { maxlength: "80" }),
         el("div", { class: "ad-ligne2" }, texte("Téléphone", "nTel", { inputmode: "tel", maxlength: "30" }), texte("Commune", "nCommune", { maxlength: "60" })),
         el("label", {}, "E-mail (pour lui envoyer le devis signé)", el("input", { type: "email", inputmode: "email", autocomplete: "off", value: dv.email || "", oninput: e => { dv.email = e.target.value.trim(); } })))
-        : el("label", {}, "Client", sel([["", "Choisir…"], ...clients.map(r => [r.row, r.nom.replace(/\([^)]*\)?/g, " ").replace(/\s+/g, " ").trim() + (r.commune ? " · " + r.commune : "")])], dv.row || "", v => { dv.row = Number(v) || null; dv.remplacement = estRemplacement(clientDevis()); rendreDevis(); }, "Client")),
+        : el("label", {}, "Client", sel([["", "Choisir…"], ...clients.map(r => [r.row, r.nom.replace(/\([^)]*\)?/g, " ").replace(/\s+/g, " ").trim() + (r.commune ? " · " + r.commune : "")])], dv.row || "", v => {
+          dv.row = Number(v) || null; dv.remplacement = estRemplacement(clientDevis());
+          if (!dv.typeManuel) { const t = typeDeFiche(clientDevis()); if (t !== dv.type) choisirType(t); }
+          rendreDevis();
+        }, "Client")),
       !dv.neuf && clientDevis() && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(clientDevis().email || "")
         ? el("label", {}, "E-mail du client (pas sur la fiche : pour lui envoyer le devis en 1 clic)", el("input", { type: "email", inputmode: "email", autocomplete: "off", value: dv.email || "", oninput: e => { dv.email = e.target.value.trim(); } }))
         : null,
+      el("h3", { class: "ad-h2", text: "Prestation" }),
+      el("div", { class: "ad-chips ad-chips--pick", role: "group", "aria-label": "Prestation" }, ...PRESTAS.map(([t, lib]) => el("button", { type: "button", "aria-pressed": String(dv.type === t), text: lib,
+        onclick: () => { dv.typeManuel = true; if (dv.type !== t) choisirType(t); rendreDevis(); } }))),
       el("div", { class: "ad-chips" }, ...["Monsieur", "Madame"].map(c => el("button", { type: "button", "aria-pressed": String(dv.civilite === c), text: c, onclick: () => { dv.civilite = dv.civilite === c ? "" : c; rendreDevis(); } }))),
+      ...(dv.type === "installation" ? partieInstallation() : partieLibre()),
+      el("label", { class: "ad-check" }, el("input", { type: "checkbox", checked: dv.acompte || null, onchange: e => { dv.acompte = e.target.checked; } }), "Acompte de 40 % écrit sur le devis"),
+      el("label", { class: "ad-check" }, el("input", { type: "checkbox", checked: dv.deuxFois || null, onchange: e => { dv.deuxFois = e.target.checked; } }), "Proposer dans le mail de régler en deux fois"),
+      el("label", {}, "Remarque pour le client (facultatif)", el("textarea", { rows: "2", oninput: e => { dv.remarques = e.target.value; } }, dv.remarques)),
+      el("div", { class: "ad-totaux", id: "dv-tot" }),
+      el("p", { class: "ad-msg", id: "m-devis" }),
+      el("button", { type: "button", class: "ad-btn ad-btn--main", id: "dv-go", onclick: e => envoyerDevis(e.currentTarget) }, "Préparer le devis")
+    ].filter(Boolean));
+    majTotaux();
+    // Devis libre (entretien, contrat, dépannage, autre) : objet + lignes modifiables, sans catalogue.
+    function partieLibre() {
+      const p = PRESETS[dv.type];
+      const ajouter = (titre, prix) => {
+        if (parClim(dv.type) && titre === "Clim supplémentaire") regleClims(dv.nClims + 1);
+        else dv.lignes.push({ titre, detail: "", prix });
+        rendreDevis();
+      };
+      return [
+        el("label", {}, "Objet du devis", el("input", { value: dv.objet || "", maxlength: "120", autocomplete: "off", placeholder: "Ex. : Pose d'une prise dédiée", oninput: e => { dv.objet = e.target.value; majTotaux(); } })),
+        parClim(dv.type) ? el("div", { class: "ad-stepper", role: "group", "aria-label": "Nombre de clims" },
+          el("span", { text: "Nombre de clims" }),
+          el("button", { type: "button", "aria-label": "Une clim de moins", text: "−", disabled: dv.nClims <= 1 || null, onclick: () => { regleClims(dv.nClims - 1); rendreDevis(); } }),
+          el("b", { text: String(dv.nClims) }),
+          el("button", { type: "button", "aria-label": "Une clim de plus", text: "+", onclick: () => { regleClims(dv.nClims + 1); rendreDevis(); } })) : null,
+        el("h3", { class: "ad-h2", text: "Lignes du devis" }),
+        ...dv.lignes.map((l, i) => el("div", { class: "ad-lg" },
+          el("label", { class: "ad-lg-t" }, "Désignation", el("input", { value: l.titre, maxlength: "120", autocomplete: "off", oninput: e => { l.titre = e.target.value; majTotaux(); } })),
+          el("label", {}, "Détail (facultatif)", el("input", { value: l.detail, maxlength: "300", autocomplete: "off", oninput: e => { l.detail = e.target.value; } })),
+          el("label", {}, "Prix (€)", el("input", { value: l.prix || "", placeholder: "0", inputmode: "decimal", oninput: e => { l.prix = nombre(e.target.value); majTotaux(); } })),
+          el("button", { type: "button", "aria-label": "Retirer la ligne", text: "×", onclick: () => {
+            dv.lignes.splice(i, 1);
+            if (l.auto === "sup") dv.nClims = 1;
+            rendreDevis();
+          } }))),
+        p.length ? el("div", { class: "ad-chips", role: "group", "aria-label": "Lignes toutes prêtes" }, ...p.map(([titre, prix]) => el("button", { type: "button", text: "+ " + titre + (prix ? " · " + euro(prix) : ""), onclick: () => ajouter(titre, prix) }))) : null,
+        el("button", { type: "button", class: "ad-btn", onclick: () => { dv.lignes.push({ titre: "", detail: "", prix: 0 }); rendreDevis(); } }, icon("plus", 16), "Ajouter une ligne"),
+        el("h3", { class: "ad-h2", text: "Règlement" })
+      ];
+    }
+    function partieInstallation() { return [
       el("label", {}, "Marque", sel([...new Set(CAT.map(c => c.b))].map(b => [b, b]), dv.marque, v => { dv.marque = v; dv.systemes = dv.systemes.map(s => ({ u: s.u, kw: kwPossibles(v, s.u).includes(s.kw) ? s.kw : kwDefaut(s.u) })); rendreDevis(); }, "Marque")),
       el("h3", { class: "ad-h2", text: "Systèmes à poser" }),
       ...dv.systemes.map((s, i) => el("div", { class: "ad-sys" },
@@ -1191,18 +1273,17 @@ function npTexteNote(n) {
       el("label", { class: "ad-check" }, el("input", { type: "checkbox", checked: dv.copro || null, onchange: e => { dv.copro = e.target.checked; } }), "Copropriété (accord du syndic à demander)"),
       el("label", { class: "ad-check" }, el("input", { type: "checkbox", checked: dv.remplacement || null, onchange: e => { dv.remplacement = e.target.checked; } }), "Remplacement : on garde les liaisons et goulottes en place"),
       el("h3", { class: "ad-h2", text: "Prix et règlement" }),
-      champ("Mon prix total TTC, tout compris (vide = prix du site)", dv.monPrix || "", v => dv.monPrix = nombre(v)),
-      el("label", { class: "ad-check" }, el("input", { type: "checkbox", checked: dv.acompte || null, onchange: e => { dv.acompte = e.target.checked; } }), "Acompte de 40 % écrit sur le devis"),
-      el("label", { class: "ad-check" }, el("input", { type: "checkbox", checked: dv.deuxFois || null, onchange: e => { dv.deuxFois = e.target.checked; } }), "Proposer dans le mail de régler en deux fois"),
-      el("label", {}, "Remarque pour le client (facultatif)", el("textarea", { rows: "2", oninput: e => { dv.remarques = e.target.value; } }, dv.remarques)),
-      el("div", { class: "ad-totaux", id: "dv-tot" }),
-      el("p", { class: "ad-msg", id: "m-devis" }),
-      el("button", { type: "button", class: "ad-btn ad-btn--main", id: "dv-go", onclick: e => envoyerDevis(e.currentTarget) }, "Préparer le devis")
-    ].filter(Boolean));
-    majTotaux();
+      champ("Mon prix total TTC, tout compris (vide = prix du site)", dv.monPrix || "", v => dv.monPrix = nombre(v))
+    ]; }
   }
   function majTotaux() {
     const t = $("#dv-tot"); if (!t) return;
+    if (dv.type !== "installation") {
+      const n = lignesValides().length;
+      return t.replaceChildren(
+        el("div", { class: "ad-total" }, el("span", { text: "Total TTC" + (dv.objet && dv.objet.trim() ? " · " + dv.objet.trim() : "") }), el("span", { text: euro(totalLignes()) })),
+        el("p", { class: "ad-muted", text: n + (n > 1 ? " lignes" : " ligne") + " sur le devis" + (n < dv.lignes.length ? " (les lignes sans désignation ne partent pas)" : "") + "." }));
+    }
     const lignes = [];
     const perso = dv.monPrix > 0;
     for (const [i, g] of [[1, dv.gamme], [2, perso || dv.gamme2 === "aucune" ? "" : dv.gamme2]]) {
@@ -1218,27 +1299,35 @@ function npTexteNote(n) {
     let r = dv.neuf ? null : clientDevis();
     if (dv.neuf && !dv.nNom.trim()) return msg("m-devis", "Indique le nom du client.");
     if (!dv.neuf && !r) return msg("m-devis", "Choisis le client.");
-    if (!dv.gamme) return msg("m-devis", "Il manque une gamme avec un prix sur le site.");
+    const libre = dv.type !== "installation";
+    if (libre) {
+      if (!(dv.objet || "").trim()) return msg("m-devis", "Indique l'objet du devis.");
+      if (!lignesValides().length) return msg("m-devis", "Ajoute au moins une ligne avec une désignation.");
+      if (!(totalLignes() > 0)) return msg("m-devis", "Le total du devis doit dépasser 0 €.");
+    } else if (!dv.gamme) return msg("m-devis", "Il manque une gamme avec un prix sur le site.");
     if (dv.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(dv.email)) return msg("m-devis", "L'adresse e-mail n'est pas valide.");
-    const perso = dv.monPrix > 0, t1 = totalOption(dv.gamme);
+    const perso = dv.monPrix > 0, t1 = libre ? null : totalOption(dv.gamme);
     if (t1 && t1.err) return msg("m-devis", t1.err);
     busy(btn, async () => {
       // Nouveau client rencontré sur place : sa fiche est créée dans le CRM avant le devis.
       if (dv.neuf) {
         msg("m-devis", "Création de la fiche du client…", true);
-        const add = await api("add", { fields: { nom: dv.nNom.trim(), tel: dv.nTel.trim(), commune: dv.nCommune.trim(), prestation: dv.remplacement ? "Remplacement" : "Installation", details: "Devis fait sur place", source: "Autre", connu: "Visite sur place" } });
+        const add = await api("add", { fields: { nom: dv.nNom.trim(), tel: dv.nTel.trim(), commune: dv.nCommune.trim(), prestation: libre ? PRESTA_FICHE[dv.type] : dv.remplacement ? "Remplacement" : "Installation", details: "Devis fait sur place", source: "Autre", connu: "Visite sur place" } });
         if (!add.ok) return msg("m-devis", err(add));
         tracer("Client ajouté", dv.nNom.trim() + (dv.nCommune.trim() ? " (" + dv.nCommune.trim() + ")" : ""), add.row);
         r = { row: add.row, nom: dv.nNom.trim() }; dv.row = add.row; dv.neuf = false;
       }
       msg("m-devis", "Préparation du devis…", true);
-      const res = await api("devis", {
+      const res = await api("devis", libre ? {
+        row: r.row, nom: r.nom, civilite: dv.civilite, type: dv.type, objet: dv.objet.trim(), lignes: lignesValides(),
+        remarques: dv.remarques.trim(), email: dv.email || "", sansAcompte: !dv.acompte, deuxFois: dv.deuxFois, copro: false
+      } : {
         row: r.row, nom: r.nom, civilite: dv.civilite, marque: dv.marque, gamme: dv.gamme, gamme2: perso || dv.gamme2 === "aucune" ? "" : dv.gamme2,
         systemes: perso ? systemesAuPrix() : dv.systemes.map(s => ({ u: s.u, kw: s.kw })), supplements: supplementsDevis(), remarques: dv.remarques.trim(), copro: dv.copro, email: dv.email || "",
         sansAcompte: !dv.acompte, deuxFois: dv.deuxFois, remplacement: dv.remplacement
       });
       if (!res.ok) return msg("m-devis", err(res));
-      dv.fait = { ...res, nom: r.nom, row: r.row };
+      dv.fait = { ...res, nom: r.nom, row: r.row, objet: libre ? dv.objet.trim() : "" };
       rendreDevis();
       refresh(true);
     });
@@ -1248,7 +1337,7 @@ function npTexteNote(n) {
     box.replaceChildren(...[
       el("div", { class: "ad-done" },
         el("b", { text: "Devis " + f.numero + " prêt" }),
-        el("p", { text: f.options.map(o => o.marque + " " + o.gamme + " : " + euro(o.total)).join(" · ") }),
+        el("p", { text: (f.options || []).map(o => (o.marque ? o.marque + " " + (o.gamme || "") : o.objet || f.objet || o.gamme || "Total").trim() + " : " + euro(o.total)).join(" · ") }),
         el("p", { class: "ad-muted", text: f.envoye ? "Envoyé à " + f.envoye + " : message, PDF et lien de signature. La fiche est passée en « Devis envoyé »."
           : f.brouillon ? "Mail prêt pour " + (f.mail || "le client") + " : message, PDF joint et lien de signature. Vérifie le PDF puis envoie en 1 clic."
           : "Pas d'e-mail sur la fiche : le PDF est dans Drive, envoie le lien de signature par SMS." })),
@@ -1259,7 +1348,7 @@ function npTexteNote(n) {
       f.pdf && /^https:\/\/(drive|docs)\.google\.com\//.test(f.pdf) ? el("a", { class: "ad-btn", href: f.pdf, target: "_blank", rel: "noopener noreferrer" }, "Voir le PDF") : null,
       f.brouillon && !f.envoye ? el("a", { class: "ad-btn", href: "https://mail.google.com/mail/?authuser=thermaz.fr@gmail.com#drafts", target: "_blank", rel: "noopener noreferrer" }, icon("mail", 16), "Modifier le mail dans Gmail") : null,
       t ? el("a", { class: "ad-btn" + (f.brouillon ? "" : " ad-btn--main"), href: "sms:" + t + "?&body=" + encodeURIComponent(f.sms) }, icon("chat", 16), "Envoyer le SMS au client") : null,
-      f.lien ? el("p", { class: "ad-muted", text: "Le mail et le SMS contiennent le lien pour signer en ligne. Quand il signe : fiche en « Signé », alerte Telegram, mail " + (dv.acompte ? "d'acompte " : "") + "avec 3 dates de pose prêt en brouillon." }) : null,
+      f.lien ? el("p", { class: "ad-muted", text: "Le mail et le SMS contiennent le lien pour signer en ligne. Quand il signe : fiche en « Signé », alerte Telegram" + (dv.type === "installation" ? ", mail " + (dv.acompte ? "d'acompte " : "") + "avec 3 dates de pose prêt en brouillon." : ".") }) : null,
       f.lien ? el("button", { type: "button", class: "ad-btn", text: "Copier le lien de signature", onclick: () => navigator.clipboard.writeText(f.lien).then(() => toast("Lien copié"), () => toast(f.lien)) }) : null,
       el("button", { type: "button", class: "ad-btn", text: "Fermer", onclick: () => $("#devis").close() })
     ].filter(Boolean));
@@ -1597,7 +1686,9 @@ function npTexteNote(n) {
       case "trace": return { ok: true };
       case "facture": return { ok: true, numero: "F-2026-DEMO", total: 130, reste: 0, pdf: "", brouillon: true };
       case "envoyerDevis": return { ok: true, a: "client@exemple.fr" };
-      case "devis": return { ok: true, numero: "D-2026-DEMO", brouillon: true, mail: data.email || "client@exemple.fr", lien: "https://thermaz.fr/signer.html?d=D-2026-DEMO", pdf: "", tel: "06 00 00 00 01", sms: "Bonjour, c'est Andy de Thermaz. Je viens de vous envoyer le devis par mail (démo).", options: [{ marque: data.marque, gamme: data.gamme, total: 5209 }].concat(data.gamme2 ? [{ marque: data.marque, gamme: data.gamme2, total: 6252 }] : []) };
+      case "devis": return { ok: true, numero: "D-2026-DEMO", brouillon: true, mail: data.email || "client@exemple.fr", lien: "https://thermaz.fr/signer.html?d=D-2026-DEMO", pdf: "", tel: "06 00 00 00 01", sms: "Bonjour, c'est Andy de Thermaz. Je viens de vous envoyer le devis par mail (démo).", options: data.type && data.type !== "installation"
+        ? [{ marque: "", gamme: "", objet: data.objet, total: (data.lignes || []).reduce((t, l) => t + (Number(l.prix) || 0), 0) }]
+        : [{ marque: data.marque, gamme: data.gamme, total: 5209 }].concat(data.gamme2 ? [{ marque: data.marque, gamme: data.gamme2, total: 6252 }] : []) };
       case "traces": return { ok: true, rows: (state.traces || []).slice() };
       case "mailsClient": return { ok: true, email: "client@exemple.fr", fils: [
         { id: "t1", objet: "Re: Votre devis climatisation n° D-2026-004 – Thermaz", nb: 3, date: "07/11 18:42", deClient: true, extrait: "Bonjour Andy, merci pour le devis. Est-ce qu'on peut mettre l'unité extérieure côté jardin plutôt que sur la façade ? Bonne soirée." },
