@@ -5,7 +5,7 @@ import { writeFile, mkdir, readFile } from "node:fs/promises";
 const key = process.env.GOOGLE_PLACES_API_KEY;
 const NAME = "thermaz";
 // Avis à ne jamais afficher sur le site (nom de l'auteur, en minuscules)
-const EXCLURE = ["theo danti"]; // la fiche trouvée doit contenir ce mot
+const EXCLURE = ["theo danti", "ugodako"]; // ugodako : remplacé par l'avis de Valerie Mistral (Andy, 28/11/2026) // la fiche trouvée doit contenir ce mot
 const SEARCH = process.env.GOOGLE_PLACE_QUERY || "Thermaz climatisation Salon-de-Provence";
 if (!key) {
   console.error("Il manque le secret GOOGLE_PLACES_API_KEY dans GitHub.");
