@@ -1142,7 +1142,7 @@ function npTexteNote(n) {
   const PRESETS = {
     entretien: [["Nettoyage complet, 1re clim", 159], ["Clim supplémentaire", 119], ["Déplacement", 0]],
     contrat: [["Contrat annuel, 1re clim", 149], ["Clim supplémentaire", 119], ["Déplacement", 0]],
-    depannage: [["Diagnostic (déduit si réparation)", 89], ["Main-d'œuvre (heure)", 90], ["Pièce", 0], ["Déplacement", 0]],
+    depannage: [["Diagnostic (déduit si réparation)", 89], ["Pièce", 0], ["Déplacement", 0]],
     autre: []
   };
   const PRESTA_FICHE = { entretien: "Entretien", contrat: "Contrat entretien", depannage: "Dépannage", autre: "Autre" };
