@@ -299,7 +299,7 @@ const THERMAZ = {
       return false;
     }
   }
-  // Utilisé par le configurateur de prix (assets/configurateur.js)
+  // Utilisé par le configurateur de clim (assets/configurateur.js)
   window.thermazSendLead = sendLead;
 
   /* ---- RGPD : mention d'information sous chaque formulaire de demande ---- */
@@ -440,7 +440,7 @@ const THERMAZ = {
       $("#w-m2-out").textContent = $("#w-m2").value + " m²";
       const e = estimate();
       // Le prix exact n'est donné qu'après l'envoi des coordonnées (page merci)
-      $("#r-est").innerHTML = e ? "Affichée à l'envoi" : "Sur devis";
+      $("#r-est").innerHTML = e ? "Après la visite gratuite" : "Sur devis";
     }
     function needsType() { return val("prestation") === "installation"; }
     function show(n) {
@@ -483,7 +483,8 @@ const THERMAZ = {
         deja_clim: needsType() ? $("#w-deja").value : "", occupant: needsType() ? $("#w-occupant").value : "", budget: needsType() ? $("#w-budget").value : "",
         nom: $("#w-nom").value, telephone: $("#w-tel").value, email: $("#w-mail").value,
         source: $("#w-source").value, message: $("#w-msg").value,
-        estimation: estimate() ? "dès " + euro(estimate()) : "Sur devis"
+        // 30/11/2026 : plus de prix d'installation envoyé (prix fixé à la visite gratuite)
+        estimation: needsType() ? "Visite à prévoir (sans prix)" : "Sur devis"
       };
       if (!d.nom || !d.telephone) { st.className = "status err"; st.textContent = "Indiquez votre nom et votre téléphone pour que je puisse vous rappeler."; return; }
       await sendLead(d, st);
@@ -538,26 +539,10 @@ const THERMAZ = {
     const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
     const lbl = (step, v) => { const o = (step.options || []).find(x => x.v === v); return o ? o.label : v; };
 
-    // Catalogue des modèles : prix de la marque choisie (sinon, prix de la gamme)
-    let CAT = null;
-    fetch("data/catalogue.json").then(r => r.json()).then(d => { CAT = d; }).catch(() => {});
-    function brandMin(units, kw) {
-      if (!CAT || !A.marque || A.marque === "Conseillez-moi") return null;
-      const ok = CAT.filter(m => m.b === A.marque && m.t === "mural" && m.u === units && (!kw || (m.k >= kw * 0.95 && m.k < kw + 1.2)));
-      return ok.length ? Math.min(...ok.map(m => m.p)) : null;
-    }
-    const kwOf = m2 => m2 <= 25 ? "2.5" : m2 <= 35 ? "3.5" : m2 <= 50 ? "5" : null;
     function estimate() {
-      const P = C.prices;
-      if (flow === "installation") {
-        const g = /Daikin|Mitsubishi/.test(A.marque || "") ? "pre" : "ess", n = +(A.pieces || 0), m2 = +(A.surface || 25);
-        if (A.type === "murale" && n === 1) { const k = kwOf(m2); return k ? "dès " + euro(brandMin(1, +k) || P[g][k]) : "Sur devis"; }
-        // Deux muraux = deux monosplits (chacun son groupe dehors), pas un bi-split : deux fois le prix d'un mural,
-        // chacun pour la moitié de la surface. Le prix du bi-split reste celui du choix « Multisplit ».
-        if (A.type === "murale" && n === 2) { const k = kwOf(m2 / 2); return k ? "dès " + euro(2 * (brandMin(1, +k) || P[g][k])) : "Sur devis"; }
-        if (A.type === "multi" && n === 2) return "dès " + euro(brandMin(2) || P[g].bi);
-        return A.type ? "Sur devis" : "";
-      }
+      // 30/11/2026 (Andy) : plus de prix d'installation calculé ni envoyé. Le prix est fixé à la visite gratuite.
+      // Pas de « € » ici : le script Google n'envoie alors aucun prix au client par e-mail.
+      if (flow === "installation") return "Visite à prévoir (sans prix)";
       if (flow === "entretien") {
         if (A.formule !== "contrat" && A.formule !== "ponctuel") return "";
         // Première clim, puis un prix par clim en plus ; déplacement selon la zone, une fois par visite

@@ -1,26 +1,25 @@
-/* Configurateur de prix Thermaz
-   Une seule page, tout visible (comme une fiche produit) : un modèle est proposé d'office,
-   le prix TTC posé s'affiche tout de suite et change à chaque choix.
-   Les coordonnées ne sont demandées qu'après « Recevoir mon devis ».
-   Prix : data/catalogue.json (grille Thermaz, liaison de base comprise). */
+/* Configurateur de clim Thermaz
+   Une seule page, tout visible (comme une fiche produit) : un modèle est proposé d'office
+   et change à chaque choix.
+   30/11/2026 (Andy) : AUCUN prix d'installation n'est affiché ni envoyé. Le prix est fixé à la visite gratuite,
+   chiffré sur place. Les coordonnées ne sont demandées qu'après « Demander la visite gratuite ».
+   Modèles : data/catalogue.json (le prix « p » n'y sert plus qu'à trier les modèles, il n'est jamais affiché). */
 (function () {
   const root = document.getElementById("cfg");
   if (!root) return;
 
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
-  const euro = n => Math.round(n).toLocaleString("fr-FR").replace(/[  ]/g, " ") + " €";
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const kwMax = s => Math.max(...String(s).split("+").map(x => parseFloat(x.replace(",", "."))));
   const kwTxt = s => /kW/.test(s) ? String(s).replace(/\s*\+\s*/g, " + ") : String(s) + " kW";
 
   /* ---- Réglages ---- */
   const CONTRAT = 149;           // € par an et par unité intérieure
-  const ENTRETIEN_OFFERT = new Date() <= new Date("2026-11-15T23:59:59");
-  // Supplément de liaison frigorifique (la longueur de base est comprise dans le prix)
+  // Longueur de liaison frigorifique (la longueur de base est comprise ; au-delà, mesurée et chiffrée à la visite)
   const LIAISON = {
-    std: [{ v: 0, l: "Jusqu'à 5 m", s: "Inclus" }, { v: 200, l: "5 à 10 m", s: "+200 €" }, { v: 400, l: "Plus de 10 m", s: "+400 €" }],
-    gainable: [{ v: 0, l: "Jusqu'à 4 m", s: "Inclus" }, { v: 200, l: "4 à 10 m", s: "+200 €" }, { v: 400, l: "Plus de 10 m", s: "+400 €" }]
+    std: [{ v: 0, l: "Jusqu'à 5 m", s: "Inclus" }, { v: 200, l: "5 à 10 m", s: "" }, { v: 400, l: "Plus de 10 m", s: "" }],
+    gainable: [{ v: 0, l: "Jusqu'à 4 m", s: "Inclus" }, { v: 200, l: "4 à 10 m", s: "" }, { v: 400, l: "Plus de 10 m", s: "" }]
   };
   const TYPES = {
     murale: { l: "Murale", t: "mural" },
@@ -126,7 +125,6 @@
   }
   function units() { return S.model ? S.model.u : 1; }
   function liaisons() { return S.type === "gainable" ? LIAISON.gainable : LIAISON.std; }
-  function total() { return S.model ? S.model.p + (multi() ? 0 : S.liaison) : null; }
 
   // Recalcule la sélection : gamme disponible, modèle, puissance conseillée
   function resoudre() {
@@ -147,7 +145,7 @@
     "<output>" + v + ' <small>m²</small></output><button type="button" data-room="' + i + '" data-d="1" aria-label="Plus de surface, ' + lab + '">+</button></div></div>';
 
   function render() {
-    const L = resoudre(), m = S.model, t = total();
+    const L = resoudre(), m = S.model;
     // Visuel et en-tête produit
     const src = photo(m), box = $("#c-visual"), clef = src || S.type + (multi() ? S.rooms.length : 1);
     if (box.dataset.clef !== clef) {       // évite de recharger l'image à chaque clic
@@ -158,7 +156,6 @@
     $("#c-badges").innerHTML = '<span class="cf-badge">' + esc(TYPES[S.type].l) + '</span><span class="cf-badge cf-badge-g">' + (S.gamme === "pre" ? "Premium" : "Essentielle") + "</span>";
     $("#c-brand").textContent = m ? m.b : "";
     $("#c-name").textContent = m ? m.g + " · " + kwTxt(m.kw) : "Choisissez votre clim";
-    $$(".c-total").forEach(b => b.textContent = t ? euro(t) : "–");
     const surf = multi() || S.type === "gainable" ? S.rooms.reduce((a, b) => a + b, 0) : S.m2;
     $("#c-facts").innerHTML =
       "<div><dt>Surface</dt><dd>" + surf + " m²</dd></div>" +
@@ -187,11 +184,11 @@
     $("#c-gamme").innerHTML = [["ess", "Essentielle", "Fiable, petit prix"], ["pre", "Premium", "Daikin, Mitsubishi Electric"]]
       .filter(([g]) => pool(g).length).map(([g, l, s]) => chip("c-gamme", g, S.gamme === g, l, s)).join("");
 
-    // Modèle (marque comprise) : les 5 meilleurs prix, les autres sur demande
+    // Modèle (marque comprise) : les 5 premiers, les autres sur demande (aucun prix affiché)
     const TOP = 5;
     const vis = S.showAll ? L : L.filter((l, i) => i < TOP || l.k === S.line);
     $("#c-model").innerHTML = vis.map(l =>
-      chip("c-line", l.k, S.line === l.k, esc(l.b) + " <em>" + esc(l.g) + "</em>", euro(l.p))).join("") +
+      chip("c-line", l.k, S.line === l.k, esc(l.b) + " <em>" + esc(l.g) + "</em>", "")).join("") +
       (L.length > vis.length ? '<button type="button" class="cf-more" data-more>Voir toutes les marques (+' + (L.length - vis.length) + ")</button>" : "");
 
     // Puissance
@@ -216,8 +213,7 @@
     $("#c-contrat-line").textContent = S.contrat ? "+ contrat d'entretien " + CONTRAT * n + " €/an" : "";
     // SMS prérempli pour envoyer ses photos
     $("#c-sms").href = "sms:+33651106435?&body=" + encodeURIComponent("Bonjour, voici les photos de mon projet de clim (" +
-      (m ? m.b + " " + m.g + " " + kwTxt(m.kw) + ", " + euro(t) : TYPES[S.type].l) + ", " + surf + " m²) :");
-    $("#c-offer").hidden = !ENTRETIEN_OFFERT;
+      (m ? m.b + " " + m.g + " " + kwTxt(m.kw) : TYPES[S.type].l) + ", " + surf + " m²) :");
   }
 
   /* ---- Événements ---- */
@@ -274,8 +270,9 @@
       pieces: multi() || S.type === "gainable" ? S.rooms.map((x, i) => "pièce " + (i + 1) + " : " + x + " m²").join(", ") : S.m2 + " m²",
       liaison: multi() ? "comprise (pose standard)" : (liaisons().find(o => o.v === S.liaison) || {}).l,
       contrat_entretien: S.contrat ? "oui, " + CONTRAT * units() + " €/an" : "non",
-      offre: ENTRETIEN_OFFERT ? "1er entretien offert si signé avant le 15/11" : "",
-      estimation: euro(total()) + " TTC (configurateur)",
+      offre: "",
+      // Pas de « € » : le script Google n'envoie alors aucun prix au client par e-mail
+      estimation: "Visite à prévoir (sans prix)",
       commune: S.commune, delai: S.delai,
       nom: S.nom, telephone: S.tel, email: S.mail, message: S.msg
     };
@@ -284,7 +281,7 @@
     if (!ok) $("#c-send").disabled = false;
   });
 
-  /* ---- Préréglage depuis un lien (cartes de prix, devis) : ?type=murale&m2=35&gamme=pre&pieces=2 ---- */
+  /* ---- Préréglage depuis un lien (cartes des modèles, devis) : ?type=murale&m2=35&gamme=pre&pieces=2 ---- */
   (function preset() {
     const q = new URLSearchParams(location.search);
     const type = q.get("type");
@@ -300,6 +297,6 @@
   fetch("data/fiches.json").then(r => r.json()).then(d => { FICHES = d; if (CAT.length) render(); }).catch(() => {});
   fetch("data/catalogue.json").then(r => r.json()).then(d => { CAT = d; render(); }).catch(() => {
     $("#c-form").hidden = false;
-    $("#c-err").textContent = "Le catalogue n'a pas pu se charger. Appelez-moi au 06 51 10 64 35, je vous donne le prix au téléphone.";
+    $("#c-err").textContent = "Le catalogue n'a pas pu se charger. Appelez-moi au 06 51 10 64 35 pour fixer la visite gratuite.";
   });
 })();
