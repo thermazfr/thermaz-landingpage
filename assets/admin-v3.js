@@ -1074,7 +1074,8 @@ function npTexteNote(n) {
   let CAT = null;
   async function chargerCatalogue() {
     if (CAT && CAT.length) return CAT;
-    try { CAT = await (await fetch("/data/catalogue.json", { cache: "no-store" })).json(); } catch (e) { CAT = []; }
+    // 01/12/2026 : la grille de prix n'est plus dans le site public, elle vient du serveur (session admin).
+    try { const r = await api("catalogue"); CAT = r && r.ok && Array.isArray(r.rows) ? r.rows : []; } catch (e) { CAT = []; }
     return CAT;
   }
   const TYPES = [[1, "Mono-split"], [2, "Bi-split"], [3, "Tri-split"], [4, "Quadri-split"]];

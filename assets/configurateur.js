@@ -3,7 +3,7 @@
    et change à chaque choix.
    30/11/2026 (Andy) : AUCUN prix d'installation n'est affiché ni envoyé. Le prix est fixé à la visite gratuite,
    chiffré sur place. Les coordonnées ne sont demandées qu'après « Demander la visite gratuite ».
-   Modèles : data/catalogue.json (le prix « p » n'y sert plus qu'à trier les modèles, il n'est jamais affiché). */
+   Modèles : data/catalogue.json, sans aucun prix : « r » est un simple rang qui sert à trier les modèles. */
 (function () {
   const root = document.getElementById("cfg");
   if (!root) return;
@@ -112,16 +112,16 @@
     const need = besoin();
     const ok = models.filter(m => kwMax(m.kw) + 0.25 >= need);
     if (!ok.length) return models.slice().sort((a, b) => kwMax(b.kw) - kwMax(a.kw))[0];
-    return ok.sort((a, b) => multi() ? a.p - b.p : kwMax(a.kw) - kwMax(b.kw) || a.p - b.p)[0];
+    return ok.sort((a, b) => multi() ? a.r - b.r : kwMax(a.kw) - kwMax(b.kw) || a.r - b.r)[0];
   }
   function lignes(gamme) {
     const by = {};
     pool(gamme).forEach(m => { (by[m.b + "|" + m.g] = by[m.b + "|" + m.g] || []).push(m); });
     return Object.entries(by).map(([k, ms]) => {
-      ms.sort((a, b) => kwMax(a.kw) - kwMax(b.kw) || a.p - b.p);
+      ms.sort((a, b) => kwMax(a.kw) - kwMax(b.kw) || a.r - b.r);
       const rec = conseille(ms);
-      return { k, b: ms[0].b, g: ms[0].g, models: ms, rec, p: rec.p };
-    }).sort((a, b) => a.p - b.p);
+      return { k, b: ms[0].b, g: ms[0].g, models: ms, rec, r: rec.r };
+    }).sort((a, b) => a.r - b.r);
   }
   function units() { return S.model ? S.model.u : 1; }
   function liaisons() { return S.type === "gainable" ? LIAISON.gainable : LIAISON.std; }
