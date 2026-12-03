@@ -1,7 +1,7 @@
 {
   "_info": "Niveau sonore en mode froid (pression sonore, dB(A)), relevé sur les fiches des fabricants le 10/11/2026. i = unité intérieure [vitesse la plus basse, vitesse la plus haute], o = groupe extérieur. Clés de taille = champ kw de catalogue.json (monosplit).",
-  "Daikin|Sensira": { "src": "https://www.daikin.eu/en_us/products/product.table.html/FTXF-F.html", "ref": "FTXF-F / RXF-F",
-    "t": { "2": { "i": [20, 39], "o": 46 }, "2,5": { "i": [20, 40], "o": 46 }, "3,5": { "i": [20, 43], "o": 48 }, "4,2": { "i": [22, 45], "o": 48 }, "5": { "i": [31, 45], "o": 48 }, "6": { "i": [33, 45] }, "7": { "i": [34, 46] } } },
+  "Daikin|Sensira": { "ref": "FTXC-C / RXC-C", "_maj": "03/12/2026 : modèle posé = FTXC (pas FTXF). Chiffres repris de blog-daikin-sensira-avis-installateur.html ; tailles sans chiffre sûr retirées (le configurateur affiche alors l'ordre de grandeur).",
+    "t": { "2": { "i": [21] }, "2,5": { "i": [21] }, "3,5": { "i": [22, 41], "o": 46 }, "5": { "i": [30] } } },
   "Daikin|Comfora": { "src": "https://www.daikin.eu/en_us/products/product.table.html/FTXP-N.html", "ref": "FTXP-N",
     "t": { "2": { "i": [19, 39] }, "2,5": { "i": [19, 40] }, "3,5": { "i": [20, 43] }, "5": { "i": [27, 43] }, "6": { "i": [30, 45] }, "7,1": { "i": [32, 46] } } },
   "Daikin|Perfera": { "src": "https://www.daikin.eu/en_us/products/product.table.html/FTXM-A.html", "ref": "FTXM-A",
