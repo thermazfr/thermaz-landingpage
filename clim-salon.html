@@ -21,6 +21,8 @@
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap"></noscript>
 <link rel="icon" href="favicon-96.png" type="image/png" sizes="96x96"><link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" as="image" href="assets/hero/andy-thermaz-groupes-daikin-istres-1600.jpg" media="(min-width: 900px)">
+<link rel="preload" as="image" href="assets/hero/andy-thermaz-groupes-daikin-istres-mobile.jpg" media="(max-width: 899px)" fetchpriority="high">
 <link rel="stylesheet" href="assets/site.css">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Service", "serviceType": "Installation de climatisation", "provider": {"@type": "HVACBusiness", "name": "Thermaz", "telephone": "+33651106435", "url": "https://thermaz.fr/", "address": {"@type": "PostalAddress", "addressLocality": "Salon-de-Provence", "postalCode": "13300", "addressRegion": "Provence-Alpes-Côte d'Azur", "addressCountry": "FR"}}, "areaServed": ["Salon-de-Provence", "Pélissanne", "Lançon-Provence", "Miramas", "Istres", "Aix-en-Provence", "Grans", "Eyguières", "Saint-Chamas", "Sénas", "La Barben"], "offers": [{"@type": "Offer", "name": "Daikin Sensira 3,5 kW murale posée (best-seller)", "priceSpecification": {"@type": "PriceSpecification", "minPrice": "1591", "priceCurrency": "EUR"}}]}</script>
 <style>
@@ -88,7 +90,11 @@
 @media (min-width:900px){.lp-top .lp-devis-t{display:none}}
 /* 24/11 : haut de page sur le modèle demandé par Andy (fond photo sombre, grand titre ; carte retirée le 24/11 à la demande d'Andy) */
 .lp-h2{position:relative;overflow:hidden;padding-block:clamp(40px,6vw,96px);background:#0B1622}
-@media (min-width:600px){.lp-h2{background:linear-gradient(90deg,#0B1622 0%,rgba(11,22,34,.95) 40%,rgba(11,22,34,.5) 66%,rgba(11,22,34,.35) 100%),url("assets/hero/murale-altech-pool-house-1600.jpg") right top/auto 100% no-repeat,#0B1622}}
+/* 08/12 : photo d'Andy devant les groupes d'Istres (la photo unique voulue depuis le 24/11) ; voile plus léger à droite pour garder son visage clair */
+@media (min-width:900px){.lp-h2{background:linear-gradient(90deg,#0B1622 0%,rgba(11,22,34,.96) 36%,rgba(11,22,34,.5) 52%,rgba(11,22,34,.1) 70%,rgba(11,22,34,.1) 100%),url("assets/hero/andy-thermaz-groupes-daikin-istres-1600.jpg") right center/auto 100% no-repeat,#0B1622}}
+@media (min-width:1200px){.lp-h2{background:linear-gradient(90deg,#0B1622 0%,rgba(11,22,34,.96) 33%,rgba(11,22,34,.4) 47%,rgba(11,22,34,.06) 60%,rgba(11,22,34,.06) 100%),url("assets/hero/andy-thermaz-groupes-daikin-istres-1600.jpg") right center/auto 100% no-repeat,#0B1622}}
+/* 08/12, Andy : « pareil pour téléphone ». Sous 900 px, sa photo est en haut du bloc, fondue dans le bleu nuit ; le texte commence dessous (50vw). La photo fait 4:3, donc 75vw de haut. */
+@media (max-width:899px){.lp-h2{padding-top:50vw;background:linear-gradient(180deg,rgba(11,22,34,.08) 0,rgba(11,22,34,.2) 30vw,rgba(11,22,34,.88) 50vw,#0B1622 73vw),url("assets/hero/andy-thermaz-groupes-daikin-istres-mobile.jpg") center top/100% auto no-repeat,#0B1622}}
 .lp-h2-grid{display:grid;gap:40px;align-items:center}
 .lp-h2-grid>*{min-width:0}
 .lp-eyebrow{margin:0 0 16px;font-size:13px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:#8DBDF3}
@@ -193,10 +199,10 @@
   <div class="wrap">
     <div class="sec-head"><h2 class="h2" id="chantiers-title">Mes derniers chantiers.</h2><p class="lead">Des poses faites par Andy autour de Salon-de-Provence, photographiées sur place.</p></div>
     <div class="lp-works">
+      <figure><img width="640" height="480" src="assets/chantiers/groupes-daikin-istres-niche-4x3-640.jpg" loading="lazy" decoding="async" alt="Groupes extérieurs Daikin posés par Thermaz à Istres après un orage, fixés l'un au-dessus de l'autre sur des équerres"><figcaption>Trois monosplits Daikin à Istres, posés après un orage</figcaption></figure>
       <figure><img width="640" height="853" src="assets/chantiers/groupe-altech-bisplit-equerres-640.jpg" loading="lazy" decoding="async" alt="Groupe extérieur Altech d'un bisplit posé sur équerres en façade par Thermaz"><figcaption>Groupe Altech d'un bisplit, posé sur équerres</figcaption></figure>
       <figure><img width="640" height="480" src="assets/chantiers/groupe-panasonic-facade-640.jpg" loading="lazy" decoding="async" alt="Groupe extérieur Panasonic posé en façade par Thermaz près de Salon-de-Provence"><figcaption>Groupe Panasonic en façade</figcaption></figure>
       <figure><img width="640" height="853" src="assets/chantiers/murale-daikin-chambre-640.jpg" loading="lazy" decoding="async" alt="Unité murale Daikin posée dans une chambre à Salon-de-Provence, trisplit installé par Thermaz"><figcaption>Trisplit Daikin à Salon-de-Provence : la chambre</figcaption></figure>
-      <figure><img width="640" height="853" src="assets/chantiers/murale-daikin-goulotte-640.jpg" loading="lazy" decoding="async" alt="Unité murale Daikin avec liaisons en goulotte le long du plafond, trisplit posé par Thermaz à Salon-de-Provence"><figcaption>Trisplit Daikin à Salon-de-Provence : liaisons en goulotte</figcaption></figure>
     </div>
   </div>
 </section>
