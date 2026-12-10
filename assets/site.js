@@ -268,16 +268,18 @@ const THERMAZ = {
 
   /* ---- Envoi d'une demande ---- */
   async function sendLead(fields, statusEl) {
+    // On garde la classe « qw-status » du devis rapide : sans elle, le formulaire ne se réaffiche plus après un envoi raté.
+    const base = statusEl.classList.contains("qw-status") ? "status qw-status" : "status";
     const data = Object.assign({}, fields, attribution());
     const subject = "Demande Thermaz : " + (data.prestation || "devis") + " à " + (data.commune || "?");
     const body = Object.entries(data).filter(([, v]) => v).map(([k, v]) => k + " : " + v).join("\n");
     if (!THERMAZ.leadEndpoint) {
       location.href = "mailto:" + THERMAZ.email + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
-      statusEl.className = "status";
+      statusEl.className = base + "";
       statusEl.textContent = "Votre application mail s'ouvre avec la demande prête. Si rien ne s'ouvre, appelez le " + THERMAZ.phone + ".";
       return true;
     }
-    statusEl.className = "status"; statusEl.textContent = "Envoi en cours…";
+    statusEl.className = base + ""; statusEl.textContent = "Envoi en cours…";
     try {
       // Envoi « simple » (sans pré-vérification CORS) : Google ne renvoie pas de réponse lisible,
       // seule une panne réseau fait échouer l'envoi.
@@ -286,7 +288,7 @@ const THERMAZ = {
         mode: "no-cors",
         body: new URLSearchParams({ payload: JSON.stringify(data) })
       });
-      statusEl.className = "status ok"; statusEl.textContent = "Demande envoyée. Je vous rappelle dans la journée.";
+      statusEl.className = base + " ok"; statusEl.textContent = "Demande envoyée. Je vous rappelle dans la journée.";
       track("generate_lead", { prestation: data.prestation || "", commune: data.commune || "", estimation: data.estimation || "" });
       if (window.thermazVisite) window.thermazVisite("en");
       // Page de remerciement : sert aussi de page de conversion pour Google Ads
@@ -294,7 +296,7 @@ const THERMAZ = {
       setTimeout(() => { location.href = "merci.html"; }, 1200);
       return true;
     } catch {
-      statusEl.className = "status err";
+      statusEl.className = base + " err";
       statusEl.textContent = "L'envoi n'a pas fonctionné. Appelez Andy au " + THERMAZ.phone + ", c'est le plus rapide.";
       return false;
     }
@@ -538,6 +540,8 @@ const THERMAZ = {
     const steps = () => C.flows[flow].steps;
     const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
     const lbl = (step, v) => { const o = (step.options || []).find(x => x.v === v); return o ? o.label : v; };
+    // Question en plus affichée seulement après une certaine réponse (« si ») : le nombre exact après « 4 ou plus »
+    const actif = g => !g.si || A[g.si.key] === g.si.v;
 
     function estimate() {
       // 30/11/2026 (Andy) : plus de prix d'installation calculé ni envoyé. Le prix est fixé à la visite gratuite.
@@ -545,18 +549,22 @@ const THERMAZ = {
       if (flow === "installation") return "Visite à prévoir (sans prix)";
       if (flow === "entretien") {
         if (A.formule !== "contrat" && A.formule !== "ponctuel") return "";
+        // 10/12/2026 (Andy) : après « 4 ou plus », le nombre exact est demandé (4, 5, 6), donc le prix envoyé est le vrai prix
+        // du site, sans « dès ». À partir de 7, aucun prix : pas de « € », le mail du client n'en annonce pas.
+        const nb = A.unites === "4" ? A.unites_nb : A.unites;
+        if (nb === "7 ou plus") return "Prix sur devis à partir de 7 clims";
         // Première clim, puis un prix par clim en plus ; déplacement selon la zone, une fois par visite
-        const contrat = A.formule === "contrat", n = +(A.unites || 1), unit = contrat ? "/an" : "";
+        const contrat = A.formule === "contrat", n = +(nb || 1), unit = contrat ? "/an" : "";
         const prix = entPrice(C.ent, contrat, n), z = zoneOf(C.ent, A.commune), fee = z ? zoneFee(z, contrat) : null;
         const dep = fee === null ? (A.commune ? " + déplacement à confirmer" : "") : fee ? " + " + euro(fee) + " de déplacement" : ", déplacement offert";
-        return (A.unites === "4" ? "dès " : "") + (fee ? euro(prix + fee) + unit + " (" + euro(prix) + unit + dep + ")" : euro(prix) + unit + dep);
+        return fee ? euro(prix + fee) + unit + " (" + euro(prix) + unit + dep + ")" : euro(prix) + unit + dep;
       }
       // Même prix que sur la page dépannage (data/devis-rapide.json, « dep »)
       return A.panne ? (C.dep ? "Diagnostic sur place " + euro(C.dep.diagnostic) + ", déduit de la réparation" : "Diagnostic sur devis") : "";
     }
     function valid(step) {
       // Questions en plus dans une étape (« groups ») : toutes obligatoires, sauf celles marquées facultatives
-      if ((step.groups || []).some(g => !g.optional && !A[g.key])) return false;
+      if ((step.groups || []).some(g => actif(g) && !g.optional && !A[g.key])) return false;
       if (step.kind === "groups") return true;
       if (step.kind === "rooms") return !!A.pieces;
       if (step.kind === "place") return !!A.bien && !!(A.commune || "").trim();
@@ -578,7 +586,7 @@ const THERMAZ = {
         else if (s.kind === "place") { if (A.bien || A.commune) rows.push([s.name, [A.bien && A.bien[0].toUpperCase() + A.bien.slice(1), A.commune].filter(Boolean).join(" · ")]); }
         else if (s.kind === "contact") { if (A.nom) rows.push([s.name, A.nom]); }
         else if (A[s.key]) rows.push([s.name, lbl(s, A[s.key])]);
-        (s.groups || []).forEach(g => { if (A[g.key]) rows.push([g.name || g.label, A[g.key]]); });
+        (s.groups || []).forEach(g => { if (actif(g) && A[g.key]) rows.push([g.name || g.label, A[g.key]]); });
       });
       el(".qw-list").innerHTML = rows.length ? rows.map(r => "<div><dt>" + esc(r[0]) + "</dt><dd>" + esc(r[1]) + "</dd></div>").join("") : "<div><dd>Répondez aux questions, votre projet se construit ici.</dd></div>";
     }
@@ -591,7 +599,7 @@ const THERMAZ = {
     }
     // Questions en plus dans une étape : un libellé et des réponses à cocher (une seule par question)
     function groupsHtml(step) {
-      return (step.groups || []).map(g => '<div class="qg" role="group" aria-labelledby="qg-' + esc(g.key) + '"><p class="qg-l" id="qg-' + esc(g.key) + '">' + esc(g.label) + (g.optional ? " <span>(facultatif)</span>" : "") + '</p><div class="qchips">' +
+      return (step.groups || []).filter(actif).map(g => '<div class="qg" role="group" aria-labelledby="qg-' + esc(g.key) + '"><p class="qg-l" id="qg-' + esc(g.key) + '">' + esc(g.label) + (g.optional ? " <span>(facultatif)</span>" : "") + '</p><div class="qchips">' +
         g.chips.map(c => '<button type="button" class="qchip' + (A[g.key] === c ? " on" : "") + '" data-g="' + esc(g.key) + '" data-v="' + esc(c) + '" aria-pressed="' + (A[g.key] === c) + '">' + esc(c) + "</button>").join("") + "</div>" +
         (g.hint ? '<p class="hint">' + esc(g.hint) + "</p>" : "") + (g.notes ? '<p class="qw-note" role="status" data-n="' + esc(g.key) + '"></p>' : "") + "</div>").join("");
     }
@@ -671,7 +679,12 @@ const THERMAZ = {
         if (o && o.goto && C.flows[o.goto]) { notice = o.note || ""; return go(o.goto); }
         // Le client reste dans le devis : son prix s'affiche une fois ses coordonnées envoyées (page merci)
         A[s.key] = b.dataset.v;
-        $$(".qo,.qchip:not([data-g])", qw).forEach(x => x.classList.toggle("on", x === b));
+        // Question « si » : elle apparaît ou disparaît selon la carte choisie (sa réponse est effacée quand elle disparaît)
+        if ((s.groups || []).some(g => g.si)) {
+          s.groups.forEach(g => { if (g.si && !actif(g)) A[g.key] = ""; });
+          render();
+          const q = el(".qg"); if (q) q.scrollIntoView({ block: "center", behavior: "smooth" });
+        } else $$(".qo,.qchip:not([data-g])", qw).forEach(x => x.classList.toggle("on", x === b));
         notes(); refresh();
         setTimeout(() => { if (steps()[i] === s && i < steps().length - 1 && valid(s)) { i++; render(); } }, 260);
       }
@@ -695,9 +708,11 @@ const THERMAZ = {
       const d = { prestation: C.flows[flow].label };
       st.forEach(s => {
         if (s.options) d[s.send || s.name.toLowerCase()] = lbl(s, A[s.key]); else if (s.kind === "chips") d.marque = A.marque;
-        (s.groups || []).forEach(g => { d[g.key] = A[g.key] || ""; });
+        (s.groups || []).forEach(g => { if (actif(g)) d[g.key] = A[g.key] || ""; });
         if (s.accord && A[s.accord.key]) d[s.accord.key] = s.accord.value;
       });
+      // Entretien : le nombre exact remplace « 4 ou plus » dans la demande (« unités : 5 unités »)
+      if (d.unites_nb) { d[Object.keys(d).find(k => d[k] === "4 ou plus") || "unités"] = d.unites_nb === "7 ou plus" ? "7 ou plus" : d.unites_nb + " unités"; delete d.unites_nb; }
       if (A.pieces) d.pieces = A.pieces + " pièce(s), " + (A.surface || 25) + " m²";
       // Code postal seul (« 13300 ») : on ajoute le nom de la commune, pour la zone et la note A/B/C
       const cpv = String(A.commune || "").trim(), cpm = cpv.match(/^(\d{5})$/);
