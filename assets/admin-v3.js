@@ -1340,14 +1340,15 @@ function npTexteNote(n) {
         el("b", { text: "Devis " + f.numero + " prêt" }),
         el("p", { text: (f.options || []).map(o => (o.marque ? o.marque + " " + (o.gamme || "") : o.objet || f.objet || o.gamme || "Total").trim() + " : " + euro(o.total)).join(" · ") }),
         el("p", { class: "ad-muted", text: f.envoye ? "Envoyé à " + f.envoye + " : message, PDF et lien de signature. La fiche est passée en « Devis envoyé »."
-          : f.brouillon ? "Mail prêt pour " + (f.mail || "le client") + " : message, PDF joint et lien de signature. Vérifie le PDF puis envoie en 1 clic."
+          : f.brouillon && !f.mail ? "Mail prêt en brouillon dans Gmail, sans destinataire (pas d'e-mail sur la fiche) : message, PDF joint et lien de signature. Ajoute l'adresse du client dans Gmail, vérifie et envoie."
+          : f.brouillon ? "Mail prêt pour " + f.mail + " : message, PDF joint et lien de signature. Vérifie le PDF puis envoie en 1 clic."
           : "Pas d'e-mail sur la fiche : le PDF est dans Drive, envoie le lien de signature par SMS." })),
       // Sur place : le client lit le devis et signe sur le téléphone d'Andy, sans attendre le mail.
       f.lien && /^https:\/\//.test(f.lien) ? el("a", { class: "ad-btn" + (dv.surPlace ? " ad-btn--main" : ""), href: f.lien, target: "_blank", rel: "noopener noreferrer", onclick: () => tracer("Signature sur place", (f.nom || "?") + " · devis " + f.numero, f.row) }, icon("pen", 16), "Faire signer maintenant, sur cet appareil") : null,
-      f.brouillon && !f.envoye ? el("button", { type: "button", class: "ad-btn" + (dv.surPlace ? "" : " ad-btn--main"), onclick: e => envoyerDevisMail(e.currentTarget) }, icon("mail", 16), "Envoyer le devis par mail") : null,
+      f.brouillon && f.mail && !f.envoye ? el("button", { type: "button", class: "ad-btn" + (dv.surPlace ? "" : " ad-btn--main"), onclick: e => envoyerDevisMail(e.currentTarget) }, icon("mail", 16), "Envoyer le devis par mail") : null,
       el("p", { class: "ad-msg", id: "m-envoi" }),
       f.pdf && /^https:\/\/(drive|docs)\.google\.com\//.test(f.pdf) ? el("a", { class: "ad-btn", href: f.pdf, target: "_blank", rel: "noopener noreferrer" }, "Voir le PDF") : null,
-      f.brouillon && !f.envoye ? el("a", { class: "ad-btn", href: "https://mail.google.com/mail/?authuser=thermaz.fr@gmail.com#drafts", target: "_blank", rel: "noopener noreferrer" }, icon("mail", 16), "Modifier le mail dans Gmail") : null,
+      f.brouillon && !f.envoye ? el("a", { class: "ad-btn" + (!f.mail && !dv.surPlace ? " ad-btn--main" : ""), href: "https://mail.google.com/mail/?authuser=thermaz.fr@gmail.com#drafts", target: "_blank", rel: "noopener noreferrer" }, icon("mail", 16), f.mail ? "Modifier le mail dans Gmail" : "Ouvrir le brouillon dans Gmail") : null,
       t ? el("a", { class: "ad-btn" + (f.brouillon ? "" : " ad-btn--main"), href: "sms:" + t + "?&body=" + encodeURIComponent(f.sms) }, icon("chat", 16), "Envoyer le SMS au client") : null,
       f.lien ? el("p", { class: "ad-muted", text: "Le mail et le SMS contiennent le lien pour signer en ligne. Quand il signe : fiche en « Signé », alerte Telegram" + (dv.type === "installation" ? ", mail " + (dv.acompte ? "d'acompte " : "") + "avec 3 dates de pose prêt en brouillon." : ".") }) : null,
       f.lien ? el("button", { type: "button", class: "ad-btn", text: "Copier le lien de signature", onclick: () => navigator.clipboard.writeText(f.lien).then(() => toast("Lien copié"), () => toast(f.lien)) }) : null,
