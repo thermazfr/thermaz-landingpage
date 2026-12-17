@@ -301,7 +301,7 @@
     const base = {
       ok: true, numero: "D-2026-012", date: "07/11/2026", validite: "22/11/2026", expire: false, acompte: 0.4, validiteJours: 15, signe: null, iban: "",
       client: { nom: "M. Client Exemple", adresse: "1 rue de l'Exemple, 13300 Salon-de-Provence" }, remarques: "Séjour : mono-split 3,5 kW. Chambres : bi-split 2 + 2 kW.", copro: false,
-      entreprise: { nom: "Thermaz", forme: "Entreprise individuelle", adresse: "46 rue Maréchal Joffre, 13300 Salon-de-Provence", siren: "105 451 199", tel: TEL, mail: "thermaz.fr@gmail.com" },
+      entreprise: { nom: "Thermaz", forme: "Entreprise individuelle", adresse: "15 impasse de la Vigne, 13300 Salon-de-Provence", siren: "105 451 199", tel: TEL, mail: "thermaz.fr@gmail.com" },
       options: [
         { marque: "Daikin", gamme: "Perfera", total: 6252, lignes: [{ titre: "Mono-split Daikin Perfera", detail: "1 unité intérieure murale 3,5 kW + 1 groupe extérieur assorti", prix: 2290 }, { titre: "Bi-split Daikin Perfera", detail: "1 groupe extérieur + 2 unités intérieures murales (2 kW + 2 kW)", prix: 3962 }] }
       ]
