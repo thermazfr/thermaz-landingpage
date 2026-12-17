@@ -1174,7 +1174,7 @@ function npTexteNote(n) {
   async function ouvrirDevis(r, surPlace) {
     await chargerCatalogue();
     if (!CAT.length) return toast("Catalogue du site introuvable.");
-    Object.assign(dv, { surPlace: !!surPlace, neuf: !r && !!surPlace, nNom: "", nTel: "", nCommune: "", row: r ? r.row : null, civilite: "", marque: "Daikin", gamme: "", gamme2: "aucune", systemes: [], liaisons: 0, pompe: 0, depose: 0, hauteur: 0, autreL: "", autreM: 0, copro: false, monPrix: 0, acompte: true, deuxFois: false, remplacement: estRemplacement(r), remarques: "", email: "", fait: null, type: "installation", typeManuel: false, objet: "", lignes: [], nClims: 1 });
+    Object.assign(dv, { surPlace: !!surPlace, neuf: !r && !!surPlace, nNom: "", nTel: "", nCommune: "", row: r ? r.row : null, civilite: "", marque: "Daikin", gamme: "", gamme2: "aucune", systemes: [], liaisons: 0, pompe: 0, depose: 0, hauteur: 0, autreL: "", autreM: 0, copro: false, monPrix: 0, acompte: true, taux: 0.4, deuxFois: false, remplacement: estRemplacement(r), remarques: "", email: "", fait: null, type: "installation", typeManuel: false, objet: "", lignes: [], nClims: 1 });
     choisirType(typeDeFiche(r));
     dv.systemes = [{ u: 1, kw: kwDefaut(1) }];
     $("#dv-titre").textContent = dv.surPlace ? "Devis sur place" : "Préparer le devis";
@@ -1211,7 +1211,9 @@ function npTexteNote(n) {
         onclick: () => { dv.typeManuel = true; if (dv.type !== t) choisirType(t); rendreDevis(); } }))),
       el("div", { class: "ad-chips" }, ...["Monsieur", "Madame"].map(c => el("button", { type: "button", "aria-pressed": String(dv.civilite === c), text: c, onclick: () => { dv.civilite = dv.civilite === c ? "" : c; rendreDevis(); } }))),
       ...(dv.type === "installation" ? partieInstallation() : partieLibre()),
-      el("label", { class: "ad-check" }, el("input", { type: "checkbox", checked: dv.acompte || null, onchange: e => { dv.acompte = e.target.checked; } }), "Acompte de 40 % écrit sur le devis"),
+      el("p", { class: "ad-muted", text: "Acompte écrit sur le devis" }),
+      el("div", { class: "ad-chips ad-chips--pick", role: "group", "aria-label": "Acompte écrit sur le devis" }, ...[[0.3, "30 %"], [0.4, "40 %"], [0, "Sans acompte"]].map(([t, lib]) =>
+        el("button", { type: "button", "aria-pressed": String(t ? dv.acompte && dv.taux === t : !dv.acompte), text: lib, onclick: () => { dv.acompte = t > 0; if (t) dv.taux = t; rendreDevis(); } }))),
       el("label", { class: "ad-check" }, el("input", { type: "checkbox", checked: dv.deuxFois || null, onchange: e => { dv.deuxFois = e.target.checked; } }), "Proposer dans le mail de régler en deux fois"),
       el("label", {}, "Remarque pour le client (facultatif)", el("textarea", { rows: "2", oninput: e => { dv.remarques = e.target.value; } }, dv.remarques)),
       el("div", { class: "ad-totaux", id: "dv-tot" }),
@@ -1321,11 +1323,11 @@ function npTexteNote(n) {
       msg("m-devis", "Préparation du devis…", true);
       const res = await api("devis", libre ? {
         row: r.row, nom: r.nom, civilite: dv.civilite, type: dv.type, objet: dv.objet.trim(), lignes: lignesValides(),
-        remarques: dv.remarques.trim(), email: dv.email || "", sansAcompte: !dv.acompte, deuxFois: dv.deuxFois, copro: false
+        remarques: dv.remarques.trim(), email: dv.email || "", sansAcompte: !dv.acompte, taux: dv.taux, deuxFois: dv.deuxFois, copro: false
       } : {
         row: r.row, nom: r.nom, civilite: dv.civilite, marque: dv.marque, gamme: dv.gamme, gamme2: perso || dv.gamme2 === "aucune" ? "" : dv.gamme2,
         systemes: perso ? systemesAuPrix() : dv.systemes.map(s => ({ u: s.u, kw: s.kw })), supplements: supplementsDevis(), remarques: dv.remarques.trim(), copro: dv.copro, email: dv.email || "",
-        sansAcompte: !dv.acompte, deuxFois: dv.deuxFois, remplacement: dv.remplacement
+        sansAcompte: !dv.acompte, taux: dv.taux, deuxFois: dv.deuxFois, remplacement: dv.remplacement
       });
       if (!res.ok) return msg("m-devis", err(res));
       dv.fait = { ...res, nom: r.nom, row: r.row, objet: libre ? dv.objet.trim() : "" };
